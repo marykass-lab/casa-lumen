@@ -1,1 +1,294 @@
 
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acesso | Casa Lúmen</title>
+
+    <link rel="stylesheet" href="css/style.css">
+
+    <style>
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 25px;
+        }
+
+        .login-container {
+            width: 100%;
+            max-width: 440px;
+            padding: 40px;
+            text-align: center;
+            background: rgba(20, 15, 12, 0.65);
+            border: 1px solid var(--borda-suave);
+            box-shadow: 0 20px 60px rgba(0,0,0,.3);
+        }
+
+        .login-container h1 {
+            margin-bottom: 8px;
+        }
+
+        .login-subtitulo {
+            color: var(--dourado);
+            margin-bottom: 30px;
+        }
+
+        .abas {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        .abas button {
+            flex: 1;
+            padding: 10px;
+            opacity: .65;
+        }
+
+        .abas button.ativa {
+            opacity: 1;
+            border-color: var(--dourado);
+        }
+
+        .formulario {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            text-align: left;
+        }
+
+        .formulario label {
+            color: var(--dourado);
+        }
+
+        .formulario input {
+            width: 100%;
+            padding: 12px;
+            margin-top: 5px;
+        }
+
+        .botao-principal {
+            padding: 12px;
+            margin-top: 8px;
+        }
+
+        .link-recuperar {
+            display: block;
+            margin-top: 18px;
+            color: var(--dourado);
+            cursor: pointer;
+            text-align: center;
+            text-decoration: underline;
+        }
+
+        #mensagem {
+            margin-top: 20px;
+            color: var(--dourado);
+            text-align: center;
+        }
+
+        .voltar {
+            display: inline-block;
+            margin-top: 25px;
+            color: var(--dourado);
+            text-decoration: none;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        @media (max-width: 480px) {
+            .login-container {
+                padding: 25px 18px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="login-container">
+
+        <a href="index.html" class="logo-casa-lumen">
+            CASA LÚMEN
+        </a>
+
+        <h1>Acesso à Casa</h1>
+
+        <p class="login-subtitulo">
+            Entre para acessar suas fichas.
+        </p>
+
+        <div class="abas">
+            <button id="aba-login" class="ativa" type="button"
+                onclick="mostrarFormulario('login')">
+                Entrar
+            </button>
+
+            <button id="aba-cadastro" type="button"
+                onclick="mostrarFormulario('cadastro')">
+                Criar conta
+            </button>
+        </div>
+
+        <form id="form-login" class="formulario">
+
+            <label>
+                E-mail
+                <input type="email" id="email-login"
+                    placeholder="Seu e-mail" required>
+            </label>
+
+            <label>
+                Senha
+                <input type="password" id="senha-login"
+                    placeholder="Sua senha" required>
+            </label>
+
+            <button type="submit" class="botao-principal">
+                Entrar na Casa
+            </button>
+
+            <a class="link-recuperar"
+                onclick="recuperarSenha()">
+                Esqueci minha senha
+            </a>
+
+        </form>
+
+        <form id="form-cadastro" class="formulario" hidden>
+
+            <label>
+                E-mail
+                <input type="email" id="email-cadastro"
+                    placeholder="Seu e-mail" required>
+            </label>
+
+            <label>
+                Senha
+                <input type="password" id="senha-cadastro"
+                    placeholder="Crie uma senha" minlength="6" required>
+            </label>
+
+            <label>
+                Confirmar senha
+                <input type="password" id="confirmar-senha"
+                    placeholder="Digite a senha novamente" minlength="6" required>
+            </label>
+
+            <button type="submit" class="botao-principal">
+                Criar minha conta
+            </button>
+
+        </form>
+
+        <p id="mensagem" role="status" aria-live="polite"></p>
+
+        <a href="index.html" class="voltar">
+            Voltar ao início
+        </a>
+
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase.js"></script>
+
+    <script>
+        function mostrarFormulario(tipo) {
+            const login = tipo === "login";
+
+            document.getElementById("form-login").hidden = !login;
+            document.getElementById("form-cadastro").hidden = login;
+
+            document.getElementById("aba-login").classList.toggle("ativa", login);
+            document.getElementById("aba-cadastro").classList.toggle("ativa", !login);
+
+            document.getElementById("mensagem").textContent = "";
+        }
+
+        function mensagem(texto) {
+            document.getElementById("mensagem").textContent = texto;
+        }
+
+        document.getElementById("form-login").addEventListener("submit", async (evento) => {
+            evento.preventDefault();
+
+            const email = document.getElementById("email-login").value.trim();
+            const password = document.getElementById("senha-login").value;
+
+            mensagem("Verificando seus dados...");
+
+            const { error } = await supabaseClient.auth.signInWithPassword({
+                email,
+                password
+            });
+
+            if (error) {
+                mensagem("Não foi possível entrar. Confira seu e-mail e senha.");
+                console.error(error);
+                return;
+            }
+
+            window.location.href = "minhas-fichas.html";
+        });
+
+        document.getElementById("form-cadastro").addEventListener("submit", async (evento) => {
+            evento.preventDefault();
+
+            const email = document.getElementById("email-cadastro").value.trim();
+            const password = document.getElementById("senha-cadastro").value;
+            const confirmacao = document.getElementById("confirmar-senha").value;
+
+            if (password !== confirmacao) {
+                mensagem("As senhas não são iguais.");
+                return;
+            }
+
+            mensagem("Criando sua conta...");
+
+            const { data, error } = await supabaseClient.auth.signUp({
+                email,
+                password
+            });
+
+            if (error) {
+                mensagem("Não foi possível criar a conta. Tente novamente.");
+                console.error(error);
+                return;
+            }
+
+            if (data.session) {
+                window.location.href = "minhas-fichas.html";
+            } else {
+                mensagem("Conta criada! Confira seu e-mail para confirmar o cadastro.");
+            }
+        });
+
+        async function recuperarSenha() {
+            const email = document.getElementById("email-login").value.trim();
+
+            if (!email) {
+                mensagem("Digite seu e-mail no campo acima primeiro.");
+                return;
+            }
+
+            const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+                redirectTo: window.location.origin + "/casa-lumen/redefinir-senha.html"
+            });
+
+            if (error) {
+                mensagem("Não foi possível enviar o e-mail. Tente novamente.");
+                console.error(error);
+                return;
+            }
+
+            mensagem("Se o endereço estiver cadastrado, você receberá um e-mail para redefinir sua senha.");
+        }
+    </script>
+
+</body>
+</html>
