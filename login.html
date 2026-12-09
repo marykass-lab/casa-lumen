@@ -296,6 +296,33 @@
 
             mensagem("Se o endereço estiver cadastrado, você receberá um e-mail para redefinir sua senha.");
         }
+
+        async function reenviarConfirmacao() {
+    const email = document.getElementById("email-login").value.trim();
+
+    if (!email) {
+        mensagem("Digite seu e-mail no campo acima primeiro.");
+        return;
+    }
+
+    mensagem("Enviando nova confirmação...");
+
+    const { error } = await supabaseClient.auth.resend({
+        type: "signup",
+        email: email,
+        options: {
+            emailRedirectTo: "https://marykass-lab.github.io/casa-lumen/"
+        }
+    });
+
+    if (error) {
+        mensagem("Não foi possível reenviar. Tente novamente.");
+        console.error(error);
+        return;
+    }
+
+    mensagem("Solicitação enviada! Confira sua caixa de entrada.");
+}
     </script>
 
 </body>
