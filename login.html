@@ -251,9 +251,12 @@
             mensagem("Criando sua conta...");
 
             const { data, error } = await supabaseClient.auth.signUp({
-                email,
-                password
-            });
+    email,
+    password,
+    options: {
+        emailRedirectTo: "https://marykass-lab.github.io/casa-lumen/"
+    }
+});
 
             if (error) {
                 mensagem("Não foi possível criar a conta. Tente novamente.");
