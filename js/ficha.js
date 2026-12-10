@@ -1456,163 +1456,57 @@ function salvarFicha() {
        PEGAR PERSONAGENS SALVOS
     ========================= */
 
-    // Busca a lista
-    // no localStorage
-    let personagensSalvos =
-        localStorage.getItem(
-            "casaLumenPersonagens"
-        );
+        // Verifica se existe um usuário conectado
+    const { data: { user }, error: erroUsuario } =
+        await supabaseClient.auth.getUser();
 
-    // Se existe uma lista salva
-    if (personagensSalvos) {
-
-        // Transforma o texto
-        // novamente em array
-        personagensSalvos =
-            JSON.parse(
-                personagensSalvos
-            );
-
-    } else {
-
-        // Se ainda não existe,
-        // cria uma lista vazia
-        personagensSalvos = [];
-    }
-
-
-    /* =========================
-       PERSONAGEM ATUAL
-    ========================= */
-
-    // Descobre se estamos
-    // editando um personagem
-    // que já existe
-    let idPersonagem =
-        localStorage.getItem(
-            "personagemAtual"
-        );
-
-
-    /* =========================
-       ATUALIZAR PERSONAGEM
-    ========================= */
-
-    if (idPersonagem) {
-
-        // Procura o personagem
-        // dentro da lista
-        const indicePersonagem =
-            personagensSalvos.findIndex(
-                function (personagem) {
-
-                    return String(
-                        personagem.id
-                    ) === String(
-                        idPersonagem
-                    );
-                }
-            );
-
-        // Se encontrou
-        if (
-            indicePersonagem !== -1
-        ) {
-
-            // Mantém o mesmo ID
-            dadosFicha.id =
-                personagensSalvos[
-                    indicePersonagem
-                ].id;
-
-            // Substitui os dados
-            // antigos pelos novos
-            personagensSalvos[
-                indicePersonagem
-            ] =
-                dadosFicha;
-
-        } else {
-
-            // Se por algum motivo
-            // o ID não existir mais,
-            // cria um novo
-            idPersonagem =
-                Date.now();
-
-            // Guarda o novo ID
-            dadosFicha.id =
-                idPersonagem;
-
-            // Adiciona a ficha
-            personagensSalvos.push(
-                dadosFicha
-            );
-        }
-
-    } else {
-
-        /* =========================
-           CRIAR NOVO PERSONAGEM
-        ========================= */
-
-        // Cria um ID único
-        idPersonagem =
-            Date.now();
-
-        // Guarda o ID
-        // dentro da ficha
-        dadosFicha.id =
-            idPersonagem;
-
-        // Adiciona a nova ficha
-        // na lista
-        personagensSalvos.push(
-            dadosFicha
-        );
-    }
-
-
-    /* =========================
-       GUARDAR ALTERAÇÕES
-    ========================= */
-
-    try {
-
-        // Salva toda a lista
-        // novamente no navegador
-        localStorage.setItem(
-            "casaLumenPersonagens",
-            JSON.stringify(
-                personagensSalvos
-            )
-        );
-
-    } catch (erro) {
-
-        // Se o localStorage
-        // ficar cheio,
-        // mostra uma mensagem
-        document.getElementById(
-            "status-salvamento"
-        ).textContent =
-            "Não foi possível salvar. As imagens podem estar muito grandes.";
-
+    if (erroUsuario || !user) {
+        alert("Você precisa estar conectado para salvar sua ficha.");
         return;
     }
 
-    // Define esse personagem
-    // como o personagem atual
-    localStorage.setItem(
-        "personagemAtual",
-        dadosFicha.id
-    );
+    // Identifica se estamos criando ou editando
+    const personagemAtual = localStorage.getItem("personagemAtual");
 
-    // Mostra confirmação
-    document.getElementById(
-        "status-salvamento"
-    ).textContent =
-        "Ficha salva!";
+    const nomePersonagem =
+        document.getElementById("nome")?.value || "Sem nome";
+
+    const ficha = {
+        user_id: user.id,
+        nome_personagem: nomePersonagem,
+        dados: dadosFicha
+    };
+
+    let resultado;
+
+    if (personagemAtual) {
+        resultado = await supabaseClient
+            .from("fichas")
+            .update(ficha)
+            .eq("id", personagemAtual)
+            .select();
+    } else {
+        resultado = await supabaseClient
+            .from("fichas")
+            .insert(ficha)
+            .select();
+    }
+
+    if (resultado.error) {
+        console.error("Erro ao salvar ficha:", resultado.error);
+        alert("Não foi possível salvar a ficha. Tente novamente.");
+        return;
+    }
+
+    // Guarda o ID da ficha criada ou atualizada
+    if (resultado.data && resultado.data.length > 0) {
+        localStorage.setItem(
+            "personagemAtual",
+            resultado.data[0].id
+        );
+    }
+
+    alert("Ficha salva com sucesso!");
 }
 
 /* =========================
