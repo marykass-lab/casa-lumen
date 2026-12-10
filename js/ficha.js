@@ -1253,7 +1253,6 @@ async function salvarFicha() {
        SALVAR PONTOS DE VIDA
     ========================= */
 
-    // Guarda os PV atuais
     dadosFicha.vidaAtual =
         vidaAtual;
 
@@ -1262,8 +1261,6 @@ async function salvarFicha() {
        SALVAR PONTOS DE LÚMEN
     ========================= */
 
-    // Guarda os Pontos
-    // de Lúmen atuais
     dadosFicha.lumenAtual =
         lumenAtual;
 
@@ -1272,7 +1269,6 @@ async function salvarFicha() {
        SALVAR PONTOS DE TENSÃO
     ========================= */
 
-    // Guarda a Tensão atual
     dadosFicha.tensaoAtual =
         tensaoAtual;
 
@@ -1281,13 +1277,9 @@ async function salvarFicha() {
        SALVAR IMAGENS
     ========================= */
 
-    // Guarda a foto
-    // do personagem
     dadosFicha.fotoPersonagem =
         fotoPersonagemBase64;
 
-    // Guarda a foto
-    // do legado
     dadosFicha.fotoLegado =
         fotoLegadoBase64;
 
@@ -1296,30 +1288,23 @@ async function salvarFicha() {
        SALVAR PODERES E MAGIAS
     ========================= */
 
-    // Lista que receberá
-    // todos os poderes
     const poderes = [];
 
-    // Procura todos os poderes
-    // existentes na ficha
     document.querySelectorAll(
         ".poder"
     ).forEach(
         function (poder) {
 
-            // Pega o nome
             const nomePoder =
                 poder.querySelector(
                     ".nome-poder"
                 ).value;
 
-            // Pega a descrição
             const descricaoPoder =
                 poder.querySelector(
                     ".descricao-poder"
                 ).value;
 
-            // Pega o custo de Lúmen
             const custoLumen =
                 Number(
                     poder.querySelector(
@@ -1327,8 +1312,6 @@ async function salvarFicha() {
                     ).value
                 ) || 0;
 
-            // Pega a quantidade
-            // de dados de dano
             const quantidadeDano =
                 Number(
                     poder.querySelector(
@@ -1336,7 +1319,6 @@ async function salvarFicha() {
                     ).value
                 ) || 1;
 
-            // Pega o tipo de dado
             const dadoDano =
                 Number(
                     poder.querySelector(
@@ -1344,8 +1326,6 @@ async function salvarFicha() {
                     ).value
                 ) || 6;
 
-            // Guarda esse poder
-            // dentro da lista
             poderes.push({
 
                 nome:
@@ -1366,8 +1346,6 @@ async function salvarFicha() {
         }
     );
 
-    // Guarda a lista de poderes
-    // dentro da ficha
     dadosFicha.poderes =
         poderes;
 
@@ -1376,36 +1354,28 @@ async function salvarFicha() {
        SALVAR INVENTÁRIO
     ========================= */
 
-    // Lista que receberá
-    // todos os itens
     const inventario = [];
 
-    // Procura todos os itens
     document.querySelectorAll(
         ".item"
     ).forEach(
         function (item) {
 
-            // Pega o nome do item
             const nomeItem =
                 item.querySelector(
                     ".nome-item"
                 ).value;
 
-            // Pega a quantidade
             const quantidadeItem =
                 item.querySelector(
                     ".quantidade-item"
                 ).value;
 
-            // Pega a descrição
             const descricaoItem =
                 item.querySelector(
                     ".descricao-item"
                 ).value;
 
-            // Guarda o item
-            // dentro da lista
             inventario.push({
 
                 nome:
@@ -1420,8 +1390,6 @@ async function salvarFicha() {
         }
     );
 
-    // Guarda o inventário
-    // dentro da ficha
     dadosFicha.inventario =
         inventario;
 
@@ -1430,33 +1398,30 @@ async function salvarFicha() {
        VERIFICAR NOME
     ========================= */
 
-    // Pega o nome
-    // do personagem
+    const campoNome =
+        document.getElementById("nome");
+
     const nomePersonagem =
-        document.getElementById(
-            "nome"
-        ).value;
+        campoNome ? campoNome.value.trim() : "";
 
-    // Não permite salvar
-    // uma ficha sem nome
-    if (
-        nomePersonagem.trim() === ""
-    ) {
+    const statusSalvamento =
+        document.getElementById("status-salvamento");
 
-        document.getElementById(
-            "status-salvamento"
-        ).textContent =
-            "Digite o nome do personagem.";
+    if (nomePersonagem === "") {
+
+        if (statusSalvamento) {
+            statusSalvamento.textContent =
+                "Digite o nome do personagem.";
+        }
 
         return;
     }
 
 
     /* =========================
-       PEGAR PERSONAGENS SALVOS
+       VERIFICAR USUÁRIO E SALVAR
     ========================= */
 
-        // Verifica se existe um usuário conectado
     const { data: { user }, error: erroUsuario } =
         await supabaseClient.auth.getUser();
 
@@ -1465,11 +1430,8 @@ async function salvarFicha() {
         return;
     }
 
-    // Identifica se estamos criando ou editando
-    const personagemAtual = localStorage.getItem("personagemAtual");
-
-    const nomePersonagem =
-        document.getElementById("nome")?.value || "Sem nome";
+    const personagemAtual =
+        localStorage.getItem("personagemAtual");
 
     const ficha = {
         user_id: user.id,
@@ -1494,156 +1456,110 @@ async function salvarFicha() {
 
     if (resultado.error) {
         console.error("Erro ao salvar ficha:", resultado.error);
+        if (statusSalvamento) {
+            statusSalvamento.textContent =
+                "Erro ao salvar ficha.";
+        }
         alert("Não foi possível salvar a ficha. Tente novamente.");
         return;
     }
 
-    // Guarda o ID da ficha criada ou atualizada
     if (resultado.data && resultado.data.length > 0) {
         localStorage.setItem(
             "personagemAtual",
-            resultado.data[0].id
+            String(resultado.data[0].id)
         );
+    }
+
+    if (statusSalvamento) {
+        statusSalvamento.textContent =
+            "Ficha salva com sucesso!";
     }
 
     alert("Ficha salva com sucesso!");
 }
 
+
 /* =========================
    CARREGAR PERSONAGEM
 ========================= */
 
-function carregarPersonagem() {
+async function carregarPersonagem() {
 
-    // Descobre qual personagem
-    // deve ser aberto
     const idPersonagem =
-        localStorage.getItem(
-            "personagemAtual"
-        );
+        localStorage.getItem("personagemAtual");
 
-
-    // Se não existe personagem atual,
-    // significa que é uma ficha nova
+    // Sem ID salvo significa ficha nova
     if (!idPersonagem) {
-
         return;
     }
 
+    const { data: { user }, error: erroUsuario } =
+        await supabaseClient.auth.getUser();
 
-    /* =========================
-       PEGAR PERSONAGENS SALVOS
-    ========================= */
-
-    // Busca os personagens
-    // salvos no navegador
-    let personagens =
-        localStorage.getItem(
-            "casaLumenPersonagens"
-        );
-
-
-    // Se não existe nenhum
-    // personagem salvo, encerra
-    if (!personagens) {
-
+    if (erroUsuario || !user) {
         return;
     }
 
+    const { data: registro, error: erroBusca } =
+        await supabaseClient
+            .from("fichas")
+            .select("id, nome_personagem, dados")
+            .eq("id", idPersonagem)
+            .maybeSingle();
 
-    // Transforma o texto salvo
-    // novamente em uma lista
-    personagens =
-        JSON.parse(
-            personagens
-        );
+    if (erroBusca) {
+        console.error("Erro ao carregar ficha:", erroBusca);
+        return;
+    }
 
+    if (!registro) {
+        return;
+    }
 
-    /* =========================
-       ENCONTRAR PERSONAGEM
-    ========================= */
-
-    // Procura o personagem
-    // que está sendo aberto
+    // Os campos da ficha ficam dentro de "dados"
     const personagem =
-        personagens.find(
-            function (personagem) {
-
-                return String(
-                    personagem.id
-                ) === String(
-                    idPersonagem
-                );
-            }
-        );
-
-
-    // Se não encontrar,
-    // encerra o carregamento
-    if (!personagem) {
-
-        return;
-    }
+        (registro.dados && typeof registro.dados === "object")
+            ? registro.dados
+            : registro;
 
 
     /* =========================
        CARREGAR CAMPOS FIXOS
     ========================= */
 
-    // Percorre todas as propriedades
-    // salvas no personagem
-    Object.keys(
-        personagem
-    ).forEach(
+    Object.keys(personagem).forEach(
         function (campo) {
 
-            // Procura um elemento
-            // com aquele mesmo ID
             const elemento =
-                document.getElementById(
-                    campo
-                );
+                document.getElementById(campo);
 
-
-            // Só coloca o valor
-            // se o elemento existir
-            //
-            // Arrays e objetos
-            // são carregados
-            // separadamente
             if (
                 elemento &&
-                typeof personagem[campo] !==
-                    "object"
+                typeof personagem[campo] !== "object"
             ) {
-
-                elemento.value =
-                    personagem[campo];
+                elemento.value = personagem[campo];
             }
         }
     );
+
+    // Garante que o campo #nome também receba nome_personagem se existir
+    const campoNome = document.getElementById("nome");
+    if (campoNome && registro.nome_personagem && !campoNome.value) {
+        campoNome.value = registro.nome_personagem;
+    }
 
 
     /* =========================
        CARREGAR IMAGENS
     ========================= */
 
-    // Recupera a foto
-    // do personagem
     fotoPersonagemBase64 =
-        personagem.fotoPersonagem ||
-        "";
+        personagem.fotoPersonagem || "";
 
-
-    // Recupera a foto
-    // do legado
     fotoLegadoBase64 =
-        personagem.fotoLegado ||
-        "";
+        personagem.fotoLegado || "";
 
-
-    // Mostra a foto
-    // do personagem
     mostrarImagem(
         fotoPersonagem,
         textoFotoPersonagem,
@@ -1651,9 +1567,6 @@ function carregarPersonagem() {
         fotoPersonagemBase64
     );
 
-
-    // Mostra a foto
-    // do legado
     mostrarImagem(
         fotoLegado,
         textoFotoLegado,
@@ -1666,36 +1579,20 @@ function carregarPersonagem() {
        CARREGAR INVENTÁRIO
     ========================= */
 
-    // Limpa a lista antes
-    // de recriar os itens
-    document.getElementById(
-        "lista-itens"
-    ).innerHTML =
-        "";
+    const listaItens =
+        document.getElementById("lista-itens");
 
+    if (listaItens) {
+        listaItens.innerHTML = "";
+    }
 
-    // Verifica se existe
-    // inventário salvo
-    if (
-        Array.isArray(
-            personagem.inventario
-        )
-    ) {
-
-        // Recria cada item
+    if (Array.isArray(personagem.inventario)) {
         personagem.inventario.forEach(
             function (item) {
-
                 adicionarItem(
-
-                    item.nome ||
-                    "",
-
-                    item.quantidade ||
-                    1,
-
-                    item.descricao ||
-                    ""
+                    item.nome || "",
+                    item.quantidade || 1,
+                    item.descricao || ""
                 );
             }
         );
@@ -1706,254 +1603,91 @@ function carregarPersonagem() {
        CARREGAR PONTOS DE VIDA
     ========================= */
 
-    // Pega o atributo Corpo
     const atributoCorpo =
         Number(
-            document.getElementById(
-                "atributo1"
-            ).value
+            document.getElementById("atributo1")?.value
         ) || 0;
 
+    vidaMaxima = atributoCorpo * 10;
 
-    // Calcula os PV máximos
-    vidaMaxima =
-        atributoCorpo * 10;
-
-
-    // Verifica se existem
-    // PV atuais salvos
-    if (
-        personagem.vidaAtual !==
-        undefined
-    ) {
-
-        // Recupera os PV atuais
-        vidaAtual =
-            Number(
-                personagem.vidaAtual
-            );
-
+    if (personagem.vidaAtual !== undefined) {
+        vidaAtual = Number(personagem.vidaAtual) || 0;
     } else {
-
-        // Fichas antigas que não
-        // possuem vidaAtual
-        // começam com vida cheia
-        vidaAtual =
-            vidaMaxima;
+        vidaAtual = vidaMaxima;
     }
 
+    if (vidaAtual > vidaMaxima) vidaAtual = vidaMaxima;
+    if (vidaAtual < 0) vidaAtual = 0;
 
-    // Impede PV acima do máximo
-    if (
-        vidaAtual >
-        vidaMaxima
-    ) {
-
-        vidaAtual =
-            vidaMaxima;
-    }
-
-
-    // Impede PV abaixo de zero
-    if (
-        vidaAtual < 0
-    ) {
-
-        vidaAtual = 0;
-    }
-
-
-    // Mostra os PV atuais
-    document.getElementById(
-        "vida-atual"
-    ).textContent =
-        vidaAtual;
-
-
-    // Mostra os PV máximos
-    document.getElementById(
-        "vida-maxima"
-    ).textContent =
-        vidaMaxima;
+    const elVidaAtual = document.getElementById("vida-atual");
+    const elVidaMaxima = document.getElementById("vida-maxima");
+    if (elVidaAtual) elVidaAtual.textContent = vidaAtual;
+    if (elVidaMaxima) elVidaMaxima.textContent = vidaMaxima;
 
 
     /* =========================
        CARREGAR PONTOS DE LÚMEN
     ========================= */
 
-    // Pega o atributo Lúmen
     const atributoLumen =
         Number(
-            document.getElementById(
-                "atributo4"
-            ).value
+            document.getElementById("atributo4")?.value
         ) || 0;
 
+    lumenMaximo = atributoLumen * 10;
 
-    // Calcula o máximo
-    lumenMaximo =
-        atributoLumen * 10;
-
-
-    // Verifica se existe
-    // Lúmen atual salvo
-    if (
-        personagem.lumenAtual !==
-        undefined
-    ) {
-
-        // Recupera o valor salvo
-        lumenAtual =
-            Number(
-                personagem.lumenAtual
-            );
-
+    if (personagem.lumenAtual !== undefined) {
+        lumenAtual = Number(personagem.lumenAtual) || 0;
     } else {
-
-        // Fichas antigas começam
-        // com o Lúmen cheio
-        lumenAtual =
-            lumenMaximo;
+        lumenAtual = lumenMaximo;
     }
 
+    if (lumenAtual > lumenMaximo) lumenAtual = lumenMaximo;
+    if (lumenAtual < 0) lumenAtual = 0;
 
-    // Impede Lúmen abaixo de zero
-    if (
-        lumenAtual < 0
-    ) {
-
-        lumenAtual = 0;
-    }
-
-
-    // Impede Lúmen acima do máximo
-    if (
-        lumenAtual >
-        lumenMaximo
-    ) {
-
-        lumenAtual =
-            lumenMaximo;
-    }
-
-
-    // Mostra o Lúmen atual
-    document.getElementById(
-        "lumen-atual"
-    ).textContent =
-        lumenAtual;
-
-
-    // Mostra o Lúmen máximo
-    document.getElementById(
-        "lumen-maximo"
-    ).textContent =
-        lumenMaximo;
+    const elLumenAtual = document.getElementById("lumen-atual");
+    const elLumenMaximo = document.getElementById("lumen-maximo");
+    if (elLumenAtual) elLumenAtual.textContent = lumenAtual;
+    if (elLumenMaximo) elLumenMaximo.textContent = lumenMaximo;
 
 
     /* =========================
        CARREGAR PONTOS DE TENSÃO
     ========================= */
 
-    // Por padrão,
-    // começa em zero
     tensaoAtual = 0;
 
-
-    // Verifica se existe
-    // Tensão salva
-    if (
-        personagem.tensaoAtual !==
-        undefined
-    ) {
-
-        // Recupera o valor salvo
-        tensaoAtual =
-            Number(
-                personagem.tensaoAtual
-            );
+    if (personagem.tensaoAtual !== undefined) {
+        tensaoAtual = Number(personagem.tensaoAtual) || 0;
     }
 
+    if (tensaoAtual < 0) tensaoAtual = 0;
+    if (tensaoAtual > 10) tensaoAtual = 10;
 
-    // Impede Tensão abaixo de zero
-    if (
-        tensaoAtual < 0
-    ) {
-
-        tensaoAtual = 0;
-    }
-
-
-    // Impede Tensão acima de 10
-    if (
-        tensaoAtual > 10
-    ) {
-
-        tensaoAtual = 10;
-    }
-
-
-    // Mostra a Tensão atual
-    document.getElementById(
-        "tensao-atual"
-    ).textContent =
-        tensaoAtual;
+    const elTensaoAtual = document.getElementById("tensao-atual");
+    if (elTensaoAtual) elTensaoAtual.textContent = tensaoAtual;
 
 
     /* =========================
        CARREGAR PODERES E MAGIAS
     ========================= */
 
-    // Limpa a lista de poderes
-    // antes de recriar
-    document.getElementById(
-        "lista-poderes"
-    ).innerHTML =
-        "";
+    const listaPoderes =
+        document.getElementById("lista-poderes");
 
+    if (listaPoderes) {
+        listaPoderes.innerHTML = "";
+    }
 
-    // Verifica se existem
-    // poderes salvos
-    if (
-        Array.isArray(
-            personagem.poderes
-        )
-    ) {
-
-        // Recria cada poder
+    if (Array.isArray(personagem.poderes)) {
         personagem.poderes.forEach(
             function (poder) {
-
                 adicionarPoder(
-
-                    // Nome
-                    poder.nome ||
-                    "",
-
-                    // Descrição
-                    poder.descricao ||
-                    "",
-
-                    // Custo de Lúmen
-                    //
-                    // Se for uma ficha
-                    // antiga, começa em 0
-                    poder.custoLumen ??
-                    0,
-
-                    // Quantidade de dados
-                    //
-                    // Se for uma ficha
-                    // antiga, começa em 1
-                    poder.quantidadeDano ??
-                    1,
-
-                    // Tipo de dado
-                    //
-                    // Se for uma ficha
-                    // antiga, começa em d6
-                    poder.dadoDano ??
-                    6
+                    poder.nome || "",
+                    poder.descricao || "",
+                    poder.custoLumen ?? 0,
+                    poder.quantidadeDano ?? 1,
+                    poder.dadoDano ?? 6
                 );
             }
         );
@@ -1965,8 +1699,4 @@ function carregarPersonagem() {
    INÍCIO DA PÁGINA
 ========================= */
 
-// Quando o ficha.js termina
-// de carregar, procura o
-// personagem selecionado
-// e coloca seus dados na ficha
 carregarPersonagem();
