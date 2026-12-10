@@ -1,193 +1,144 @@
 /* =========================
-LISTA DE PERSONAGENS
+LISTA DE PERSONAGENS (SUPABASE)
 ========================= */
 
-function mostrarPersonagens() {
+let usuarioAtual = null;
 
-    // Pega o espaço onde os personagens aparecerão
-    let lista =
-        document.getElementById("lista-personagens");
+async function obterUsuarioLogado() {
+    const { data: { session }, error } = await supabaseClient.auth.getSession();
 
-
-    // Procura os personagens salvos
-    let personagens =
-        localStorage.getItem("casaLumenPersonagens");
-
-
-    // Caso ainda não exista nenhum personagem
-    if (!personagens) {
-
-        lista.innerHTML =
-            "<p>Nenhum personagem criado.</p>";
-
-        return;
+    if (error || !session || !session.user) {
+        window.location.href = "login.html";
+        return null;
     }
 
-
-    // Transforma os dados salvos em uma lista
-    personagens = JSON.parse(personagens);
-
-
-    // Caso a lista esteja vazia
-    if (personagens.length === 0) {
-
-        lista.innerHTML =
-            "<p>Nenhum personagem criado.</p>";
-
-        return;
-    }
-
-
-    // Limpa a lista antes de mostrar os personagens
-    lista.innerHTML = "";
-
-
-    // Cria um card para cada personagem
-    personagens.forEach(function(personagem) {
-
-        // Cria o card
-        let card =
-            document.createElement("div");
-
-        // Adiciona a classe usada pelo CSS
-        card.classList.add("card-personagem");
-
-
-        // Define o conteúdo do card
-        card.innerHTML = `
-
-            <h2>${personagem.nome}</h2>
-
-            <p>
-                Nível ${personagem.nivel || 1}
-            </p>
-
-            <!-- Botão para abrir o personagem -->
-            <button onclick="abrirPersonagem(${personagem.id})">
-                Abrir
-            </button>
-
-            <!-- Botão para excluir o personagem -->
-            <button onclick="excluirPersonagem(${personagem.id})">
-                Excluir
-            </button>
-
-        `;
-
-
-        // Coloca o card na página
-        lista.appendChild(card);
-
-    });
-
+    usuarioAtual = session.user;
+    return usuarioAtual;
 }
 
+function extrairNome(ficha) {
+    if (ficha.nome_personagem) return ficha.nome_personagem;
+    if (ficha.dados && ficha.dados.nome) return ficha.dados.nome;
+    return "Personagem sem nome";
+}
+
+function extrairNivel(ficha) {
+    if (ficha.dados && ficha.dados.nivel) return ficha.dados.nivel;
+    if (ficha.nivel) return ficha.nivel;
+    return 1;
+}
+
+async function mostrarPersonagens() {
+    const lista = document.getElementById("lista-personagens");
+    if (!lista) return;
+
+    lista.innerHTML = "<p>A carregar personagens...</p>";
+
+    const user = await obterUsuarioLogado();
+    if (!user) return;
+
+    const { data: fichas, error } = await supabaseClient
+        .from("fichas")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false });
+
+    if (error) {
+        console.error("Erro ao carregar fichas:", error);
+        lista.innerHTML = "<p>Não foi possível carregar os personagens. Tente novamente.</p>";
+        return;
+    }
+
+    if (!fichas || fichas.length === 0) {
+        lista.innerHTML = "<p>Nenhum personagem criado.</p>";
+        return;
+    }
+
+    lista.innerHTML = "";
+
+    fichas.forEach(function (ficha) {
+        const card = document.createElement("div");
+        card.classList.add("card-personagem");
+
+        const nomeSeguro = String(extrairNome(ficha))
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+
+        const nivelSeguro = String(extrairNivel(ficha))
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;");
+
+        card.innerHTML = `
+            <h2>${nomeSeguro}</h2>
+            <p>Nível ${nivelSeguro}</p>
+            <button type="button" onclick="abrirPersonagem('${ficha.id}')">
+                Abrir
+            </button>
+            <button type="button" onclick="excluirPersonagem('${ficha.id}')">
+                Excluir
+            </button>
+        `;
+
+        lista.appendChild(card);
+    });
+}
 
 /* =========================
 ABRIR PERSONAGEM
 ========================= */
 
 function abrirPersonagem(id) {
-
-    // Guarda qual personagem deve ser aberto
-    localStorage.setItem(
-        "personagemAtual",
-        id
-    );
-
-
-    // Abre a página da ficha
+    localStorage.setItem("personagemAtual", id);
     window.location.href = "ficha.html";
-
 }
-
 
 /* =========================
 CRIAR NOVO PERSONAGEM
 ========================= */
 
 function criarPersonagem() {
-
-    // Remove o personagem selecionado anteriormente
     localStorage.removeItem("personagemAtual");
-
-
-    // Abre uma ficha nova e vazia
     window.location.href = "ficha.html";
-
 }
-
 
 /* =========================
 EXCLUIR PERSONAGEM
 ========================= */
 
-function excluirPersonagem(id) {
-
-    // Pergunta se o usuário realmente deseja excluir
-    let confirmarExclusao =
-        confirm("Tem certeza que deseja excluir este personagem?");
-
-
-    // Cancela a exclusão caso o usuário escolha "Cancelar"
+async function excluirPersonagem(id) {
+    const confirmarExclusao = confirm("Tem certeza de que deseja excluir este personagem?");
     if (!confirmarExclusao) {
         return;
     }
 
+    const user = await obterUsuarioLogado();
+    if (!user) return;
 
-    // Pega os personagens salvos
-    let personagens =
-        localStorage.getItem("casaLumenPersonagens");
+    const { error } = await supabaseClient
+        .from("fichas")
+        .delete()
+        .eq("id", id)
+        .eq("user_id", user.id);
 
-
-    // Se não houver personagens, encerra a função
-    if (!personagens) {
+    if (error) {
+        console.error("Erro ao excluir personagem:", error);
+        alert("Não foi possível excluir o personagem.");
         return;
     }
 
-
-    // Transforma os dados salvos em uma lista
-    personagens = JSON.parse(personagens);
-
-
-    // Cria uma nova lista sem o personagem excluído
-    personagens = personagens.filter(function(personagem) {
-
-        return String(personagem.id) !== String(id);
-
-    });
-
-
-    // Salva novamente a lista atualizada
-    localStorage.setItem(
-        "casaLumenPersonagens",
-        JSON.stringify(personagens)
-    );
-
-
-    // Verifica qual personagem estava selecionado
-    let personagemAtual =
-        localStorage.getItem("personagemAtual");
-
-
-    // Se o personagem excluído era o selecionado,
-    // remove também essa seleção
+    const personagemAtual = localStorage.getItem("personagemAtual");
     if (String(personagemAtual) === String(id)) {
-
         localStorage.removeItem("personagemAtual");
-
     }
 
-
-    // Atualiza os cards mostrados na página
-    mostrarPersonagens();
-
+    await mostrarPersonagens();
 }
-
 
 /* =========================
 INÍCIO DA PÁGINA
 ========================= */
 
-// Mostra os personagens ao abrir a página
 mostrarPersonagens();
