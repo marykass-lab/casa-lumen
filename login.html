@@ -285,7 +285,7 @@
             }
 
             const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-                redirectTo: window.location.origin + "/casa-lumen/redefinir-senha.html"
+               redirectTo: "https://casalumenrpg.com.br/redefinir-senha.html"
             });
 
             if (error) {
