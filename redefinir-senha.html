@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nova Senha | Casa Lúmen</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 25px;
+        }
+        .login-container {
+            width: 100%;
+            max-width: 440px;
+            padding: 40px;
+            text-align: center;
+            background: rgba(20, 15, 12, 0.65);
+            border: 1px solid var(--borda-suave);
+            box-shadow: 0 20px 60px rgba(0,0,0,.3);
+        }
+        .formulario {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            text-align: left;
+            margin-top: 20px;
+        }
+        .formulario label { color: var(--dourado); }
+        .formulario input { width: 100%; padding: 12px; margin-top: 5px; }
+        .botao-principal { padding: 12px; margin-top: 8px; }
+        #mensagem { margin-top: 20px; color: var(--dourado); }
+    </style>
+</head>
+<body>
+
+    <main class="login-container">
+        <h1>Redefinir Senha</h1>
+        <p style="color: var(--dourado);">Digite sua nova senha abaixo.</p>
+
+        <form id="form-nova-senha" class="formulario">
+            <label>
+                Nova senha
+                <input type="password" id="nova-senha" placeholder="Mínimo 6 caracteres" minlength="6" required>
+            </label>
+
+            <label>
+                Confirmar nova senha
+                <input type="password" id="confirmar-nova-senha" placeholder="Repita a nova senha" minlength="6" required>
+            </label>
+
+            <button type="submit" class="botao-principal">
+                Salvar nova senha
+            </button>
+        </form>
+
+        <p id="mensagem" role="status"></p>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase.js"></script>
+    <script>
+        const msg = document.getElementById("mensagem");
+
+        document.getElementById("form-nova-senha").addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            const senha = document.getElementById("nova-senha").value;
+            const confirmar = document.getElementById("confirmar-nova-senha").value;
+
+            if (senha !== confirmar) {
+                msg.textContent = "As senhas não são iguais.";
+                return;
+            }
+
+            msg.textContent = "Salvando nova senha...";
+
+            const { error } = await supabaseClient.auth.updateUser({
+                password: senha
+            });
+
+            if (error) {
+                msg.textContent = "Link expirado ou inválido. Solicite um novo e-mail na tela de login.";
+                console.error(error);
+                return;
+            }
+
+            msg.textContent = "Senha alterada com sucesso! Redirecionando...";
+            setTimeout(() => {
+                window.location.href = "minhas-fichas.html";
+            }, 1500);
+        });
+    </script>
+</body>
+</html>
