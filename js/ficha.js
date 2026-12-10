@@ -1215,7 +1215,7 @@ removerFotoLegado.addEventListener(
    SALVAR PERSONAGEM
 ========================= */
 
-function salvarFicha() {
+async function salvarFicha() {
 
     // Seleciona todos os campos
     // fixos da ficha que possuem ID.
