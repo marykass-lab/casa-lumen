@@ -610,6 +610,37 @@ async function carregarPersonagem() {
     }
 }
 
+/* =========================
+   ENVIA ROLAGENS PARA CAMPANHA
+============================ */
+async function registrarRolagemCampanha(titulo, detalhes, total) {
+    const campanhaId = localStorage.getItem("campanhaAtivaId");
+    if (!campanhaId || typeof supabaseClient === "undefined") return;
+
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    const user = session?.user;
+    if (!user) return;
+
+    const nomePersonagem =
+        document.getElementById("nome")?.value?.trim() || "Personagem";
+    const fichaId = localStorage.getItem("personagemAtual") || null;
+
+    const { error } = await supabaseClient
+        .from("rolagens")
+        .insert({
+            campanha_id: campanhaId,
+            jogador_id: user.id,
+            ficha_id: fichaId,
+            personagem_nome: nomePersonagem,
+            titulo,
+            detalhes,
+            total: Number(total) || 0
+        });
+
+    if (error) {
+        console.error("Erro ao enviar rolagem para o escudo do mestre:", error);
+    }
+}
 
 /* =========================
    INÍCIO DA PÁGINA
