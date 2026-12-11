@@ -102,9 +102,13 @@ function rolarPericia(idPericia) {
     const dado2 = Math.floor(Math.random() * 6) + 1;
     const total = dado1 + dado2 + bonusPericia;
 
+    const detalhes = dado1 + " + " + dado2 + " + " + bonusPericia;
     document.getElementById("resultado").textContent = total;
-    document.getElementById("detalhes-rolagem").textContent =
-        dado1 + " + " + dado2 + " + " + bonusPericia;
+    document.getElementById("detalhes-rolagem").textContent = detalhes;
+
+    const rotuloPericia =
+        document.querySelector(`label[for="${idPericia}"]`)?.textContent?.trim() || idPericia;
+    registrarRolagemCampanha(`Perícia: ${rotuloPericia}`, detalhes, total);
 }
 
 
@@ -130,11 +134,13 @@ function rolarCombinado() {
     const dado2 = Math.floor(Math.random() * 6) + 1;
     const total = dado1 + dado2 + bonusPericia + bonusAtributo;
 
-    document.getElementById("resultado").textContent = total;
-    document.getElementById("detalhes-rolagem").textContent =
+    const detalhes =
         dado1 + " + " + dado2 + " + Perícia (" + bonusPericia + ") + Atributo (" + bonusAtributo + ")";
-}
+    document.getElementById("resultado").textContent = total;
+    document.getElementById("detalhes-rolagem").textContent = detalhes;
 
+    registrarRolagemCampanha("Rolagem Combinada", detalhes, total);
+}
 
 /* =========================
    PODERES E MAGIAS
@@ -225,6 +231,14 @@ function rolarDanoPoder(botao) {
         resultados.push(resultado);
         total += resultado;
     }
+
+    const nome = poder.querySelector(".nome-poder").value || "Poder";
+    const detalhes = nome + ": " + quantidade + "d" + dado + " → " + resultados.join(" + ");
+    document.getElementById("resultado").textContent = total;
+    document.getElementById("detalhes-rolagem").textContent = detalhes;
+
+    registrarRolagemCampanha(`Poder: ${nome}`, detalhes, total);
+}
 
     const nome = poder.querySelector(".nome-poder").value || "Poder";
     document.getElementById("resultado").textContent = total;
@@ -627,7 +641,10 @@ async function registrarRolagemCampanha(titulo, detalhes, total) {
 
     const nomePersonagem =
         document.getElementById("nome")?.value?.trim() || "Personagem";
-    const fichaId = localStorage.getItem("personagemAtual") || null;
+
+    const fichaIdBruto = localStorage.getItem("personagemAtual");
+    const fichaId =
+        fichaIdBruto && !isNaN(Number(fichaIdBruto)) ? Number(fichaIdBruto) : null;
 
     const { error } = await supabaseClient
         .from("rolagens")
@@ -636,9 +653,9 @@ async function registrarRolagemCampanha(titulo, detalhes, total) {
             jogador_id: user.id,
             ficha_id: fichaId,
             personagem_nome: nomePersonagem,
-            titulo,
-            detalhes,
-            total: Number(total) || 0
+            titulo: String(titulo),
+            detalhes: String(detalhes),
+            total: Math.round(Number(total) || 0)
         });
 
     if (error) {
