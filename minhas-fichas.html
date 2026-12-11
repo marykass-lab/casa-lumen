@@ -50,6 +50,41 @@
     onclick="criarPersonagem(); return false;"
 >+ Criar Personagem</a>
 
+<!-- LISTA DE PERSONAGENS -->
+        <div id="lista-personagens"></div>
+
+
+                <!-- CRIAR PERSONAGEM -->
+<a
+    href="#"
+    class="botao-criar-personagem"
+    onclick="criarPersonagem(); return false;"
+>+ Criar Personagem</a>
+
+
+                <!-- RECUPERAR FICHAS LOCAIS -->
+        <div class="recuperar-fichas">
+            <button
+                type="button"
+                id="btn-recuperar-local"
+                onclick="recuperarFichasLocalStorage()"
+            >
+                Recuperar fichas deste navegador
+            </button>
+
+            <label class="botao-importar-json">
+                Importar ficha (.json)
+                <input
+                    type="file"
+                    id="input-importar-json"
+                    accept=".json,application/json"
+                    hidden
+                >
+            </label>
+
+            <p id="status-recuperacao" role="status"></p>
+        </div>
+        
     </main>
 
     <!-- JavaScript da página Minhas Fichas -->
