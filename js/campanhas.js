@@ -212,12 +212,20 @@ async function carregarJogadoresDaCampanha() {
         const nivelPers = ficha?.dados?.nivel || 1;
         const vidaAtual = ficha?.dados?.vidaAtual ?? "-";
         const lumenAtual = ficha?.dados?.lumenAtual ?? "-";
+        const podeRemover =
+            usuarioLogado &&
+            (usuarioLogado.id === campanhaAtual.mestre_id || usuarioLogado.id === v.jogador_id);
 
         const card = document.createElement("div");
         card.classList.add("card-item");
         card.innerHTML = `
             <h4>${escaparTexto(nomePers)}</h4>
             <p>Nível ${escaparTexto(nivelPers)} • PV: ${escaparTexto(vidaAtual)} • Lúmen: ${escaparTexto(lumenAtual)}</p>
+            ${
+                podeRemover
+                    ? `<button type="button" onclick="removerJogadorDaCampanha('${v.id}', '${escaparTexto(nomePers)}')">Remover da campanha</button>`
+                    : ""
+            }
         `;
         listaEl.appendChild(card);
     });
@@ -350,3 +358,37 @@ document.addEventListener("DOMContentLoaded", async () => {
         await iniciarCampanhaPorCodigo(codigoUrl);
     }
 });
+
+async function removerJogadorDaCampanha(vinculoId, nomePersonagem) {
+    if (!vinculoId) return;
+
+    const confirmar = confirm(`Remover "${nomePersonagem}" desta campanha?`);
+    if (!confirmar) return;
+
+    const { error } = await supabaseClient
+        .from("campanha_jogadores")
+        .delete()
+        .eq("id", vinculoId);
+
+    if (error) {
+        console.error("Erro ao remover personagem da campanha:", error);
+        alert("Não foi possível remover o personagem da campanha.");
+        return;
+    }
+
+    if (String(localStorage.getItem("campanhaAtivaId")) === String(campanhaAtual?.id)) {
+        const { data: vinculoRestante } = await supabaseClient
+            .from("campanha_jogadores")
+            .select("id")
+            .eq("campanha_id", campanhaAtual.id)
+            .eq("jogador_id", usuarioLogado.id)
+            .maybeSingle();
+
+        if (!vinculoRestante) {
+            localStorage.removeItem("campanhaAtivaId");
+            localStorage.removeItem("campanhaAtivaCodigo");
+        }
+    }
+
+    await carregarJogadoresDaCampanha();
+}
