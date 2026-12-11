@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campanhas e Escudo do Mestre | Casa Lúmen RPG</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/128/5223/5223243.png">
+    <style>
+        .container-campanhas {
+            max-width: 920px;
+            margin: 0 auto;
+            padding: 30px 20px;
+        }
+        .bloco-painel {
+            border: 1px solid var(--borda-suave, #5c4632);
+            padding: 20px;
+            margin-top: 20px;
+            border-radius: 8px;
+        }
+        .campo-form {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .campo-form input,
+        .campo-form textarea,
+        .campo-form select {
+            padding: 10px;
+            width: 100%;
+        }
+        .lista-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 14px;
+            margin-top: 14px;
+        }
+        .card-item {
+            border: 1px solid var(--borda-suave, #5c4632);
+            padding: 14px;
+            border-radius: 6px;
+        }
+        .log-rolagem {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 10px 0;
+        }
+        .link-convite {
+            word-break: break-all;
+            font-size: 0.9rem;
+            margin: 8px 0;
+        }
+    </style>
+</head>
+<body>
+    <main class="container-campanhas">
+        <a href="index.html" class="logo-casa-lumen">Casa Lúmen RPG</a>
+        <h1>Campanhas & Escudo do Mestre</h1>
+        <p>Crie campanhas, compartilhe o link com os jogadores e acompanhe as rolagens em tempo real.</p>
+
+        <section class="bloco-painel" id="painel-criar-campanha">
+            <h2>Criar Nova Campanha</h2>
+            <form id="form-criar-campanha">
+                <div class="campo-form">
+                    <label for="nome-campanha">Nome da campanha</label>
+                    <input type="text" id="nome-campanha" placeholder="Ex.: Crônicas de Phúlma" required>
+                </div>
+                <div class="campo-form">
+                    <label for="descricao-campanha">Descrição (opcional)</label>
+                    <textarea id="descricao-campanha" rows="2" placeholder="Resumo rápido da mesa"></textarea>
+                </div>
+                <button type="submit" class="botao-criar-personagem">Criar Campanha</button>
+            </form>
+            <div id="minhas-campanhas" class="lista-grid"></div>
+        </section>
+
+        <section class="bloco-painel" id="painel-mesa-ativa" style="display: none;">
+            <h2 id="titulo-campanha-ativa">Campanha</h2>
+            <p id="descricao-campanha-ativa"></p>
+            <p class="link-convite">
+                <strong>Link de convite:</strong> <span id="texto-link-convite"></span>
+            </p>
+            <button type="button" id="btn-copiar-link" class="botao-criar-personagem">Copiar link da campanha</button>
+
+            <div id="area-carregar-ficha" style="margin-top: 20px;">
+                <h3>Carregar minha ficha nesta campanha</h3>
+                <div class="campo-form">
+                    <label for="select-ficha-jogador">Escolha um personagem</label>
+                    <select id="select-ficha-jogador"></select>
+                </div>
+                <button type="button" id="btn-carregar-ficha" class="botao-criar-personagem">
+                    Carregar ficha na campanha
+                </button>
+                <p id="status-ficha-campanha"></p>
+            </div>
+
+            <div style="margin-top: 24px;">
+                <h3>Jogadores na mesa</h3>
+                <div id="lista-jogadores-campanha" class="lista-grid"></div>
+            </div>
+
+            <div style="margin-top: 24px;">
+                <h3>Escudo do Mestre — Rolagens da Mesa</h3>
+                <div id="feed-rolagens"></div>
+            </div>
+        </section>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase.js"></script>
+    <script src="js/campanhas.js"></script>
+</body>
+</html>
