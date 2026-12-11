@@ -28,6 +28,14 @@ function extrairNivel(ficha) {
     return 1;
 }
 
+function escaparHTML(texto) {
+    return String(texto)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+}
+
 async function mostrarPersonagens() {
     const lista = document.getElementById("lista-personagens");
     if (!lista) return;
@@ -60,16 +68,8 @@ async function mostrarPersonagens() {
         const card = document.createElement("div");
         card.classList.add("card-personagem");
 
-        const nomeSeguro = String(extrairNome(ficha))
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;");
-
-        const nivelSeguro = String(extrairNivel(ficha))
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;");
+        const nomeSeguro = escaparHTML(extrairNome(ficha));
+        const nivelSeguro = escaparHTML(extrairNivel(ficha));
 
         card.innerHTML = `
             <h2>${nomeSeguro}</h2>
@@ -86,8 +86,9 @@ async function mostrarPersonagens() {
     });
 }
 
+
 /* =========================
-ABRIR PERSONAGEM
+ABRIR / CRIAR / EXCLUIR
 ========================= */
 
 function abrirPersonagem(id) {
@@ -95,18 +96,10 @@ function abrirPersonagem(id) {
     window.location.href = "ficha.html";
 }
 
-/* =========================
-CRIAR NOVO PERSONAGEM
-========================= */
-
 function criarPersonagem() {
     localStorage.removeItem("personagemAtual");
     window.location.href = "ficha.html";
 }
-
-/* =========================
-EXCLUIR PERSONAGEM
-========================= */
 
 async function excluirPersonagem(id) {
     const confirmarExclusao = confirm("Tem certeza de que deseja excluir este personagem?");
@@ -137,8 +130,172 @@ async function excluirPersonagem(id) {
     await mostrarPersonagens();
 }
 
+
+/* =========================
+RECUPERAR FICHAS DO NAVEGADOR
+========================= */
+
+function normalizarObjetoFicha(itemBruto) {
+    if (!itemBruto || typeof itemBruto !== "object") {
+        return null;
+    }
+
+    const dadosInternos =
+        itemBruto.dados && typeof itemBruto.dados === "object"
+            ? { ...itemBruto.dados }
+            : { ...itemBruto };
+
+    delete dadosInternos.id;
+    delete dadosInternos.user_id;
+    delete dadosInternos.created_at;
+
+    const nomePersonagem =
+        (typeof itemBruto.nome_personagem === "string" && itemBruto.nome_personagem.trim()) ||
+        (typeof dadosInternos.nome === "string" && dadosInternos.nome.trim()) ||
+        (typeof itemBruto.nome === "string" && itemBruto.nome.trim()) ||
+        "Personagem Recuperado";
+
+    if (!dadosInternos.nome) {
+        dadosInternos.nome = nomePersonagem;
+    }
+
+    return {
+        nome_personagem: nomePersonagem,
+        dados: dadosInternos
+    };
+}
+
+async function recuperarFichasLocalStorage() {
+    const statusEl = document.getElementById("status-recuperacao");
+    const bruto = localStorage.getItem("casaLumenPersonagens");
+
+    if (!bruto) {
+        if (statusEl) statusEl.textContent = "Nenhuma ficha local encontrada neste navegador.";
+        return;
+    }
+
+    let listaLocal;
+    try {
+        listaLocal = JSON.parse(bruto);
+    } catch (erro) {
+        console.error("Erro ao ler fichas locais:", erro);
+        if (statusEl) statusEl.textContent = "Os dados locais estão em um formato inválido.";
+        return;
+    }
+
+    if (!Array.isArray(listaLocal) || listaLocal.length === 0) {
+        if (statusEl) statusEl.textContent = "Nenhuma ficha local encontrada neste navegador.";
+        return;
+    }
+
+    const user = await obterUsuarioLogado();
+    if (!user) return;
+
+    if (statusEl) {
+        statusEl.textContent = `Recuperando ${listaLocal.length} ficha(s) para a sua conta...`;
+    }
+
+    let importadas = 0;
+    let falhas = 0;
+
+    for (const item of listaLocal) {
+        const fichaFormatada = normalizarObjetoFicha(item);
+        if (!fichaFormatada) {
+            falhas++;
+            continue;
+        }
+
+        const { error } = await supabaseClient
+            .from("fichas")
+            .insert({
+                user_id: user.id,
+                nome_personagem: fichaFormatada.nome_personagem,
+                dados: fichaFormatada.dados
+            });
+
+        if (error) {
+            console.error("Erro ao importar ficha local:", error);
+            falhas++;
+        } else {
+            importadas++;
+        }
+    }
+
+    if (importadas > 0 && falhas === 0) {
+        localStorage.removeItem("casaLumenPersonagens");
+    }
+
+    if (statusEl) {
+        statusEl.textContent =
+            falhas === 0
+                ? `${importadas} ficha(s) recuperada(s) com sucesso!`
+                : `${importadas} ficha(s) recuperada(s) e ${falhas} com erro.`;
+    }
+
+    await mostrarPersonagens();
+}
+
+
+/* =========================
+IMPORTAR ARQUIVO .JSON
+========================= */
+
+function configurarImportacaoJson() {
+    const inputJson = document.getElementById("input-importar-json");
+    const statusEl = document.getElementById("status-recuperacao");
+    if (!inputJson) return;
+
+    inputJson.addEventListener("change", async function (evento) {
+        const arquivo = evento.target.files[0];
+        if (!arquivo) return;
+
+        try {
+            const texto = await arquivo.text();
+            const parsed = JSON.parse(texto);
+            const listaItens = Array.isArray(parsed) ? parsed : [parsed];
+
+            const user = await obterUsuarioLogado();
+            if (!user) return;
+
+            if (statusEl) statusEl.textContent = "Importando arquivo...";
+
+            let importadas = 0;
+            for (const item of listaItens) {
+                const fichaFormatada = normalizarObjetoFicha(item);
+                if (!fichaFormatada) continue;
+
+                const { error } = await supabaseClient
+                    .from("fichas")
+                    .insert({
+                        user_id: user.id,
+                        nome_personagem: fichaFormatada.nome_personagem,
+                        dados: fichaFormatada.dados
+                    });
+
+                if (!error) importadas++;
+            }
+
+            if (statusEl) {
+                statusEl.textContent =
+                    importadas > 0
+                        ? `${importadas} ficha(s) importada(s) para o Supabase!`
+                        : "Não foi possível encontrar fichas válidas no arquivo.";
+            }
+
+            await mostrarPersonagens();
+        } catch (erro) {
+            console.error("Erro ao importar JSON:", erro);
+            if (statusEl) statusEl.textContent = "Arquivo JSON inválido.";
+        } finally {
+            inputJson.value = "";
+        }
+    });
+}
+
+
 /* =========================
 INÍCIO DA PÁGINA
 ========================= */
 
+configurarImportacaoJson();
 mostrarPersonagens();
