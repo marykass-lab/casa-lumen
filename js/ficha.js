@@ -8,9 +8,13 @@ function rolarDado(idAtributo) {
     const dado2 = Math.floor(Math.random() * 6) + 1;
     const total = dado1 + dado2 + atributo;
 
+    const detalhes = dado1 + " + " + dado2 + " + " + atributo;
     document.getElementById("resultado").textContent = total;
-    document.getElementById("detalhes-rolagem").textContent =
-        dado1 + " + " + dado2 + " + " + atributo;
+    document.getElementById("detalhes-rolagem").textContent = detalhes;
+
+    const rotuloAtributo =
+        document.querySelector(`label[for="${idAtributo}"]`)?.textContent?.trim() || idAtributo;
+    registrarRolagemCampanha(`Atributo: ${rotuloAtributo}`, detalhes, total);
 }
 
 
