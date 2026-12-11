@@ -33,33 +33,11 @@
 
         <div id="lista-personagens"></div>
 
-        <div class="acoes-fichas" style="display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 20px;">
-            <a
-                href="#"
-                class="botao-criar-personagem"
-                onclick="criarPersonagem(); return false;"
-            >+ Criar Personagem</a>
-
-            <button
-                type="button"
-                class="botao-criar-personagem"
-                onclick="recuperarFichasLocalStorage()"
-            >
-                Recuperar fichas deste navegador
-            </button>
-
-            <label class="botao-criar-personagem" style="cursor: pointer;">
-                Importar ficha (.json)
-                <input
-                    type="file"
-                    id="input-importar-json"
-                    accept=".json,application/json"
-                    hidden
-                >
-            </label>
-        </div>
-
-        <p id="status-recuperacao" role="status" style="margin-top: 14px;"></p>
+        <a
+            href="#"
+            class="botao-criar-personagem"
+            onclick="criarPersonagem(); return false;"
+        >+ Criar Personagem</a>
 
     </main>
 
